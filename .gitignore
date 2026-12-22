@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# Data files (large raw CSVs — tracked via Git LFS or excluded)
+data/historical_trader_data.csv
+data/fear_greed_index.csv
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+node_modules/
+dist/
+build/
+.cache/
+.next/
+*.log
+venv/
+env/
+.env

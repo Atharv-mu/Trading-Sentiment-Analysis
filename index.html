@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentiment × Performance — Hyperliquid Analysis</title>
+  <meta name="description" content="How Bitcoin market sentiment shapes Hyperliquid trader performance. 211K trades analyzed across 2023–2025." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ================================================
+       DESIGN TOKENS — ONE ACCENT, STRICT PALETTE
+    ================================================ */
+    :root {
+      --ink-0:  #08080a;
+      --ink-1:  #101014;
+      --ink-2:  #18181f;
+      --ink-3:  #222229;
+      --ink-4:  #2e2e38;
+      --ink-5:  #3c3c4a;
+      --text-1: #eeeef0;
+      --text-2: #9999aa;
+      --text-3: #55556a;
+      --accent: #d4ff00;        /* single electric lime accent */
+      --accent-dim: rgba(212,255,0,0.08);
+      --accent-mid: rgba(212,255,0,0.15);
+      --pos:    #34d399;        /* positive / green */
+      --neg:    #f87171;        /* negative / red */
+      --pos-dim: rgba(52,211,153,0.1);
+      --neg-dim: rgba(248,113,113,0.1);
+      --rule:   1px solid var(--ink-3);
+      --radius: 6px;
+      --radius-lg: 10px;
+    }
+
+    /* ================================================
+       BASE
+    ================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: 14px; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--ink-0);
+      color: var(--text-1);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================================================
+       UTILITY
+    ================================================ */
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .syne { font-family: 'Syne', sans-serif; }
+    .pos { color: var(--pos); }
+    .neg { color: var(--neg); }
+    .muted { color: var(--text-2); }
+    .dim { color: var(--text-3); }
+    .accent { color: var(--accent); }
+
+    .label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+
+    /* ================================================
+       LAYOUT GRID
+    ================================================ */
+    .site-wrap {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+
+    /* ================================================
+       TOPBAR
+    ================================================ */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      height: 52px;
+      border-bottom: var(--rule);
+      background: var(--ink-1);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .wordmark {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.03em;
+      color: var(--text-1);
+    }
+
+    .wordmark span { color: var(--accent); }
+
+    .topbar-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--ink-4);
+    }
+
+    .topbar-meta {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 500;
+      border: var(--rule);
+      color: var(--text-2);
+      background: var(--ink-2);
+    }
+
+    .pill-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--pos);
+    }
+
+    /* ================================================
+       SIDEBAR
+    ================================================ */
+    .sidebar {
+      background: var(--ink-1);
+      border-right: var(--rule);
+      padding: 24px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .sidebar-section {
+      padding: 0 20px;
+    }
+
+    .sidebar-section-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 12px;
+      padding-left: 8px;
+    }
+
+    .stat-block {
+      padding: 14px 12px;
+      border-radius: var(--radius);
+      background: var(--ink-2);
+      border: var(--rule);
+      margin-bottom: 6px;
+      transition: border-color 0.15s;
+    }
+
+    .stat-block:hover { border-color: var(--ink-5); }
+
+    .stat-block-label {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .stat-block-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text-1);
+      letter-spacing: -0.03em;
+    }
+
+    .stat-block-sub {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 3px;
+    }
+
+    /* sentiment index display */
+    .sent-index {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sent-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      background: var(--ink-2);
+      border: var(--rule);
+      cursor: default;
+      transition: background 0.15s;
+    }
+
+    .sent-row:hover { background: var(--ink-3); }
+
+    .sent-swatch {
+      width: 3px;
+      height: 28px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .sent-info { flex: 1; min-width: 0; }
+
+    .sent-name {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-1);
+      margin-bottom: 2px;
+    }
+
+    .sent-bar-bg {
+      height: 3px;
+      background: var(--ink-4);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .sent-bar-fg {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .sent-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    /* ================================================
+       MAIN CONTENT
+    ================================================ */
+    .main {
+      overflow-y: auto;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ================================================
+       PAGE HEADER
+    ================================================ */
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: var(--rule);
+    }
+
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      color: var(--text-1);
+    }
+
+    .page-title em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .page-desc {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 6px;
+      max-width: 420px;
+      line-height: 1.6;
+    }
+
+    .date-range {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-3);
+      border: var(--rule);
+      padding: 6px 12px;
+      border-radius: var(--radius);
+      background: var(--ink-2);
+    }
+
+    /* ================================================
+       INSIGHT STRIP
+    ================================================ */
+    .insight-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: var(--rule);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .insight-cell {
+      padding: 18px 20px;
+      border-right: var(--rule);
+      transition: background 0.15s;
+      cursor: default;
+    }
+
+    .insight-cell:last-child { border-right: none; }
+    .insight-cell:hover { background: var(--ink-2); }
+
+    .insight-eyebrow {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 8px;
+    }
+
+    .insight-headline {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-1);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+    }
+
+    .insight-body {
+      font-size: 11px;
+      color: var(--text-3);
+      line-height: 1.65;
+    }
+
+    .insight-body strong { color: var(--text-2); font-weight: 500; }
+
+    /* ================================================
+       CHART CARDS
+    ================================================ */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .grid-60-40 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    .grid-40-60 { display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; }
+    .grid-full { display: grid; grid-template-columns: 1fr; }
+
+    .card {
+      background: var(--ink-1);
+      border: var(--rule);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 18px 20px 14px;
+      border-bottom: var(--rule);
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-1);
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    .card-badge {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 100px;
+      border: var(--rule);
+      color: var(--text-3);
+    }
+
+    .card-body { padding: 20px; }
+    .card-body-flush { padding: 0; }
+
+    /* ================================================
+       SENTIMENT BARS (main section)
+    ================================================ */
+    .main-sent-bars {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .msb-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 72px 72px;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 20px;
+      border-bottom: var(--rule);
+      transition: background 0.12s;
+    }
+
+    .msb-row:last-child { border-bottom: none; }
+    .msb-row:hover { background: var(--ink-2); }
+
+    .msb-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+
+    .msb-track {
+      height: 4px;
+      background: var(--ink-3);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .msb-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.4s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .msb-wr {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .msb-pnl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-3);
+      text-align: right;
+    }
+
+    /* ================================================
+       TABLE
+    ================================================ */
+    .tbl { width: 100%; border-collapse: collapse; }
+
+    .tbl thead th {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      padding: 10px 20px;
+      text-align: left;
+      border-bottom: var(--rule);
+    }
+
+    .tbl tbody tr {
+      border-bottom: var(--rule);
+      transition: background 0.1s;
+    }
+
+    .tbl tbody tr:last-child { border-bottom: none; }
+    .tbl tbody tr:hover { background: var(--ink-2); }
+
+    .tbl td {
+      padding: 12px 20px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    .rank-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .acct {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    /* ================================================
+       WIN RATE CHIP
+    ================================================ */
+    .wr-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 100px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .wr-high { background: var(--pos-dim); color: var(--pos); }
+    .wr-mid  { background: rgba(212,255,0,0.08); color: #b8e000; }
+    .wr-low  { background: rgba(255,255,255,0.04); color: var(--text-3); }
+
+    /* ================================================
+       EXTREME TRADES
+    ================================================ */
+    .extreme-list { display: flex; flex-direction: column; }
+
+    .ext-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-bottom: var(--rule);
+      transition: background 0.1s;
+    }
+
+    .ext-row:last-child { border-bottom: none; }
+    .ext-row:hover { background: var(--ink-2); }
+
+    .ext-coin {
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text-1);
+    }
+
+    .ext-meta {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    .ext-sent-tag {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .ext-pnl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    /* ================================================
+       TIMELINE CALLOUT
+    ================================================ */
+    .callout-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: var(--rule);
+    }
+
+    .callout-item {
+      padding: 14px 20px;
+      border-right: var(--rule);
+    }
+
+    .callout-item:last-child { border-right: none; }
+
+    .callout-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-1);
+      letter-spacing: -0.02em;
+    }
+
+    .callout-label {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    /* ================================================
+       HOUR GRID (visual heatmap alternative)
+    ================================================ */
+    .hour-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 4px;
+      padding: 20px;
+    }
+
+    .hour-cell {
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 6px 4px;
+      min-height: 80px;
+      position: relative;
+      transition: background 0.15s;
+      cursor: default;
+    }
+
+    .hour-bar {
+      width: 100%;
+      border-radius: 3px 3px 0 0;
+      transition: height 1s cubic-bezier(0.4,0,0.2,1);
+      position: absolute;
+      bottom: 22px;
+      left: 0;
+    }
+
+    .hour-label {
+      position: absolute;
+      bottom: 4px;
+      font-size: 9px;
+      color: var(--text-3);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ================================================
+       SECTION DIVIDER
+    ================================================ */
+    .section-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--ink-3);
+    }
+
+    /* ================================================
+       CHART DEFAULTS
+    ================================================ */
+    canvas { display: block; }
+
+    /* ================================================
+       FOOTER
+    ================================================ */
+    .footer {
+      border-top: var(--rule);
+      padding: 16px 20px;
+      font-size: 10px;
+      color: var(--text-3);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ================================================
+       SCROLLBAR
+    ================================================ */
+    .main::-webkit-scrollbar { width: 4px; }
+    .main::-webkit-scrollbar-track { background: transparent; }
+    .main::-webkit-scrollbar-thumb { background: var(--ink-4); border-radius: 2px; }
+
+    /* ================================================
+       RESPONSIVE
+    ================================================ */
+    @media (max-width: 1100px) {
+      .site-wrap { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .grid-60-40, .grid-40-60, .grid-2 { grid-template-columns: 1fr; }
+      .insight-strip { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="site-wrap">
+
+  <!-- ============ TOPBAR ============ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="wordmark">HL<span>×</span>SENTIMENT</div>
+      <div class="topbar-divider"></div>
+      <div class="topbar-meta">Hyperliquid Trader Performance vs Bitcoin Fear &amp; Greed Index</div>
+    </div>
+    <div class="topbar-right">
+      <div class="pill"><span class="pill-dot"></span> 211,218 trades analyzed</div>
+      <div class="pill">May 2023 – May 2025</div>
+    </div>
+  </header>
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Portfolio Overview</div>
+      <div class="stat-block">
+        <div class="stat-block-label">Total Realized PnL</div>
+        <div class="stat-block-value mono" id="sb-pnl">—</div>
+        <div class="stat-block-sub">All 32 traders combined</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-block-label">Total Volume</div>
+        <div class="stat-block-value mono" id="sb-vol">—</div>
+        <div class="stat-block-sub">USD notional traded</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-block-label">Unique Traders</div>
+        <div class="stat-block-value mono" style="color:var(--accent)" id="sb-traders">—</div>
+        <div class="stat-block-sub">Active accounts</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Win Rate by Sentiment</div>
+      <div class="sent-index" id="sidebar-sentiment">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <div class="sidebar-section" style="margin-top: auto; padding-top: 24px; border-top: var(--rule);">
+      <div class="sidebar-section-label">Top Asset</div>
+      <div class="stat-block" style="border-color: rgba(212,255,0,0.2);">
+        <div class="stat-block-label">HYPE Token</div>
+        <div class="stat-block-value mono" style="color:var(--accent)">$1.95M</div>
+        <div class="stat-block-sub">68,005 trades · all regimes</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Sentiment<br/>drives <em>performance.</em></h1>
+        <p class="page-desc">An analysis of how Bitcoin market fear and greed shapes trading outcomes across 211K Hyperliquid trades from 32 accounts.</p>
+      </div>
+      <div class="date-range" id="date-range-label">May 2023 — May 2025</div>
+    </div>
+
+    <!-- INSIGHT STRIP -->
+    <div class="insight-strip">
+      <div class="insight-cell">
+        <div class="insight-eyebrow">Finding 01</div>
+        <div class="insight-headline">Extreme Greed wins 89% of trades</div>
+        <div class="insight-body">The highest win rate occurs during <strong>Extreme Greed</strong>, averaging <strong>$67.89 PnL per trade</strong> — nearly double neutral conditions.</div>
+      </div>
+      <div class="insight-cell">
+        <div class="insight-eyebrow">Finding 02</div>
+        <div class="insight-headline">Fear triggers contrarian longs</div>
+        <div class="insight-body">During <strong>Extreme Fear</strong>, traders open <strong>2.2× more longs than shorts</strong>, flipping to net-short only during Greed regimes.</div>
+      </div>
+      <div class="insight-cell">
+        <div class="insight-eyebrow">Finding 03</div>
+        <div class="insight-headline">Fear moves bigger size</div>
+        <div class="insight-body">Average trade size peaks at <strong>$7,816 during Fear</strong> — traders bet larger on dip-buying signals than in euphoric markets.</div>
+      </div>
+      <div class="insight-cell">
+        <div class="insight-eyebrow">Finding 04</div>
+        <div class="insight-headline">One trader: $2.14M, 34% win rate</div>
+        <div class="insight-body">The top performer achieves massive PnL <strong>not through frequency, but through asymmetric sizing</strong> — a textbook risk/reward edge.</div>
+      </div>
+    </div>
+
+    <!-- SECTION: SENTIMENT PERFORMANCE -->
+    <div class="section-label">Sentiment Performance</div>
+
+    <div class="grid-60-40">
+      <!-- Mean PnL chart -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Mean PnL per Trade by Sentiment</div>
+            <div class="card-subtitle">Average closed profit/loss in USD per individual trade</div>
+          </div>
+          <div class="card-badge">USD / trade</div>
+        </div>
+        <div class="card-body">
+          <canvas id="chartMeanPnl" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- Win rate detailed table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Win Rate &amp; Trade Count</div>
+            <div class="card-subtitle">Wins ÷ (wins + losses), excluding flat PnL</div>
+          </div>
+        </div>
+        <div class="main-sent-bars" id="sent-bars">
+          <!-- filled by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION: POSITIONING -->
+    <div class="section-label">Position Behavior</div>
+
+    <div class="grid-2">
+      <!-- Long/Short opens -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Long vs Short Openings by Sentiment</div>
+            <div class="card-subtitle">Number of new positions opened in each direction</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <canvas id="chartLS" height="200"></canvas>
+        </div>
+      </div>
+
+      <!-- Volume by sentiment -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Average Trade Size (USD) by Sentiment</div>
+            <div class="card-subtitle">How much capital traders deploy per trade</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <canvas id="chartAvgSize" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION: TIMELINE -->
+    <div class="section-label">Performance Over Time</div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Daily Realized PnL with Fear &amp; Greed Overlay</div>
+          <div class="card-subtitle">Bars show daily total PnL; purple line tracks sentiment index (0–100)</div>
+        </div>
+        <div class="card-badge">2-year span</div>
+      </div>
+      <div class="card-body">
+        <canvas id="chartTimeline" height="160"></canvas>
+      </div>
+      <div class="callout-strip">
+        <div class="callout-item">
+          <div class="callout-num mono pos" id="cs-best">—</div>
+          <div class="callout-label">Best single day PnL</div>
+        </div>
+        <div class="callout-item">
+          <div class="callout-num mono neg" id="cs-worst">—</div>
+          <div class="callout-label">Worst single day PnL</div>
+        </div>
+        <div class="callout-item">
+          <div class="callout-num mono" id="cs-days">—</div>
+          <div class="callout-label">Trading days analyzed</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION: ASSETS + TRADERS -->
+    <div class="section-label">Assets &amp; Traders</div>
+
+    <div class="grid-40-60">
+      <!-- Extreme trades -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Extreme Trade Events</div>
+            <div class="card-subtitle">Largest single-trade wins and losses</div>
+          </div>
+        </div>
+        <div class="extreme-list" id="extreme-list">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <!-- Coin PnL chart -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top Asset PnL by Sentiment</div>
+            <div class="card-subtitle">Stacked total realized PnL per coin across all sentiment regimes</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <canvas id="chartCoin" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION: TRADERS + HOURLY -->
+    <div class="section-label">Traders &amp; Timing</div>
+
+    <div class="grid-60-40">
+      <!-- Trader leaderboard -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Trader Leaderboard</div>
+            <div class="card-subtitle">All 32 accounts ranked by realized PnL</div>
+          </div>
+        </div>
+        <div class="card-body-flush">
+          <table class="tbl" id="trader-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Account</th>
+                <th>Total PnL</th>
+                <th>Trades</th>
+                <th>Win Rate</th>
+              </tr>
+            </thead>
+            <tbody id="trader-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Hourly avg PnL -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Avg PnL by Hour (IST)</div>
+            <div class="card-subtitle">Which hours generate the most profit?</div>
+          </div>
+        </div>
+        <div class="card-body" style="padding-bottom:12px;">
+          <canvas id="chartHour" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+      <span>Data: Hyperliquid historical trades + Alternative.me Fear &amp; Greed Index · 211,218 trades · 32 accounts · May 2023–2025</span>
+      <span class="mono">HL×SENTIMENT / v2</span>
+    </div>
+
+  </main>
+</div>
+
+<!-- ================================================
+     JAVASCRIPT — DATA + CHARTS
+================================================ -->
+<script>
+// ---- SENTIMENT CONFIG ----
+const S_ORDER = ['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'];
+const S_COLOR = {
+  'Extreme Fear': '#f87171',
+  'Fear':         '#fb923c',
+  'Neutral':      '#a3a3b3',
+  'Greed':        '#4ade80',
+  'Extreme Greed':'#d4ff00',
+};
+const S_DIM = {
+  'Extreme Fear': 'rgba(248,113,113,0.12)',
+  'Fear':         'rgba(251,146,60,0.12)',
+  'Neutral':      'rgba(163,163,179,0.1)',
+  'Greed':        'rgba(74,222,128,0.12)',
+  'Extreme Greed':'rgba(212,255,0,0.12)',
+};
+
+// ---- CHART DEFAULTS ----
+Chart.defaults.color = '#55556a';
+Chart.defaults.borderColor = '#222229';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+
+// ---- FETCH + RENDER ----
+fetch('./data/dashboard_data.json')
+  .then(r => r.json())
+  .then(data => {
+    populateSidebar(data);
+    renderMeanPnl(data.pnl_by_sent);
+    renderSentBars(data.win_by_sent, data.pnl_by_sent);
+    renderLS();
+    renderAvgSize(data.pnl_by_sent);
+    renderTimeline(data.daily);
+    renderExtremes(data.top_wins, data.top_losses);
+    renderCoin(data.coin_sentiment);
+    renderTraderTable();
+    renderHour(data.hourly_pnl);
+  });
+
+// ---- SIDEBAR ----
+function populateSidebar(data) {
+  const s = data.stats;
+  animNum('sb-pnl', s.total_pnl, v => '$' + (v/1e6).toFixed(2) + 'M');
+  animNum('sb-vol', s.total_volume, v => '$' + (v/1e9).toFixed(2) + 'B');
+  animNum('sb-traders', s.total_traders, v => v.toFixed(0));
+
+  const wr = [
+    { name:'Extreme Fear', wr:76.2, color: S_COLOR['Extreme Fear'] },
+    { name:'Fear',         wr:87.3, color: S_COLOR['Fear'] },
+    { name:'Neutral',      wr:82.4, color: S_COLOR['Neutral'] },
+    { name:'Greed',        wr:76.9, color: S_COLOR['Greed'] },
+    { name:'Extreme Greed',wr:89.2, color: S_COLOR['Extreme Greed'] },
+  ];
+  const c = document.getElementById('sidebar-sentiment');
+  c.innerHTML = wr.map(r => `
+    <div class="sent-row">
+      <div class="sent-swatch" style="background:${r.color}"></div>
+      <div class="sent-info">
+        <div class="sent-name">${r.name}</div>
+        <div class="sent-bar-bg">
+          <div class="sent-bar-fg" style="width:0%;background:${r.color}" data-t="${r.wr}"></div>
+        </div>
+      </div>
+      <div class="sent-pct">${r.wr}%</div>
+    </div>
+  `).join('');
+  setTimeout(() => {
+    document.querySelectorAll('.sent-bar-fg').forEach(el => {
+      el.style.width = el.dataset.t + '%';
+    });
+  }, 100);
+}
+
+function animNum(id, target, fmt) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const dur = 1400, t0 = performance.now();
+  const tick = now => {
+    const p = Math.min((now-t0)/dur,1);
+    const e = p<.5 ? 2*p*p : -1+(4-2*p)*p;
+    el.textContent = fmt(target*e);
+    if (p<1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// ---- CHART: MEAN PNL ----
+function renderMeanPnl(data) {
+  const ord = S_ORDER.map(s => data.find(d => d.classification===s)).filter(Boolean);
+  new Chart(document.getElementById('chartMeanPnl'), {
+    type: 'bar',
+    data: {
+      labels: ord.map(d => d.classification),
+      datasets: [{
+        data: ord.map(d => d.mean_pnl),
+        backgroundColor: ord.map(d => S_DIM[d.classification]),
+        borderColor:     ord.map(d => S_COLOR[d.classification]),
+        borderWidth: 1,
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          backgroundColor: '#18181f',
+          borderColor: '#2e2e38',
+          borderWidth: 1,
+          callbacks: {
+            label: ctx => ' $' + ctx.raw.toFixed(2) + ' avg PnL'
+          }
+        }
+      },
+      scales: {
+        x: { grid:{ display:false }, ticks:{ color:'#55556a' } },
+        y: {
+          grid:{ color:'#18181f' },
+          ticks:{ color:'#55556a', callback: v=>'$'+v.toFixed(0) }
+        }
+      }
+    }
+  });
+}
+
+// ---- SENTIMENT BARS ----
+function renderSentBars(winData, pnlData) {
+  const c = document.getElementById('sent-bars');
+  c.innerHTML = '';
+  S_ORDER.forEach(s => {
+    const w = winData.find(d=>d.classification===s);
+    const p = pnlData.find(d=>d.classification===s);
+    if (!w||!p) return;
+    const wr = ((w.wins/(w.wins+w.losses))*100).toFixed(1);
+    const col = S_COLOR[s];
+    const row = document.createElement('div');
+    row.className = 'msb-row';
+    row.innerHTML = `
+      <div class="msb-label">${s}</div>
+      <div class="msb-track"><div class="msb-fill" style="width:0%;background:${col}" data-t="${wr}"></div></div>
+      <div class="msb-wr" style="color:${col}">${wr}%</div>
+      <div class="msb-pnl">$${p.mean_pnl.toFixed(0)}</div>
+    `;
+    c.appendChild(row);
+  });
+  setTimeout(() => {
+    document.querySelectorAll('.msb-fill').forEach(el => {
+      el.style.width = el.dataset.t + '%';
+    });
+  }, 120);
+}
+
+// ---- CHART: L/S ----
+function renderLS() {
+  const longD  = [7005,17824,10222,8544,6300];
+  const shortD = [3174,10887,6353,11664,7663];
+  new Chart(document.getElementById('chartLS'), {
+    type:'bar',
+    data: {
+      labels: S_ORDER,
+      datasets: [
+        { label:'Long', data:longD,  backgroundColor:'rgba(52,211,153,0.15)', borderColor:'#34d399', borderWidth:1, borderRadius:3, borderSkipped:false },
+        { label:'Short',data:shortD, backgroundColor:'rgba(248,113,113,0.12)', borderColor:'#f87171', borderWidth:1, borderRadius:3, borderSkipped:false },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend:{ labels:{ color:'#55556a', boxWidth:10, font:{size:10} } },
+        tooltip:{ backgroundColor:'#18181f', borderColor:'#2e2e38', borderWidth:1 }
+      },
+      scales: {
+        x:{ grid:{display:false}, ticks:{color:'#55556a'} },
+        y:{ grid:{color:'#18181f'}, ticks:{color:'#55556a'} }
+      }
+    }
+  });
+}
+
+// ---- CHART: AVG SIZE ----
+function renderAvgSize(data) {
+  const ord = S_ORDER.map(s=>data.find(d=>d.classification===s)).filter(Boolean);
+  new Chart(document.getElementById('chartAvgSize'), {
+    type:'bar',
+    data: {
+      labels: ord.map(d=>d.classification),
+      datasets:[{
+        data: ord.map(d=>d.avg_size),
+        backgroundColor: ord.map(d=>S_DIM[d.classification]),
+        borderColor:     ord.map(d=>S_COLOR[d.classification]),
+        borderWidth:1, borderRadius:3, borderSkipped:false
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#18181f', borderColor:'#2e2e38', borderWidth:1,
+          callbacks:{ label: ctx=>' $'+ctx.raw.toLocaleString(undefined,{maximumFractionDigits:0}) }
+        }
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#55556a'}},
+        y:{grid:{color:'#18181f'},ticks:{color:'#55556a',callback:v=>'$'+(v/1000).toFixed(1)+'K'}}
+      }
+    }
+  });
+}
+
+// ---- CHART: TIMELINE ----
+function renderTimeline(daily) {
+  const step = Math.max(1, Math.floor(daily.length/120));
+  const s = daily.filter((_,i)=>i%step===0);
+  const pnls = s.map(d=>d.total_pnl);
+  const fgv  = s.map(d=>d.sentiment_value);
+
+  const best  = Math.max(...daily.map(d=>d.total_pnl));
+  const worst = Math.min(...daily.map(d=>d.total_pnl));
+  const days  = daily.length;
+
+  document.getElementById('cs-best').textContent  = '$'+best.toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById('cs-worst').textContent = '-$'+Math.abs(worst).toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById('cs-days').textContent  = days.toLocaleString();
+
+  new Chart(document.getElementById('chartTimeline'), {
+    data: {
+      labels: s.map(d=>d.trade_date),
+      datasets:[
+        {
+          type:'bar', label:'Daily PnL',
+          data: pnls,
+          backgroundColor: pnls.map(v=>v>=0?'rgba(52,211,153,0.5)':'rgba(248,113,113,0.45)'),
+          borderColor:     pnls.map(v=>v>=0?'#34d399':'#f87171'),
+          borderWidth:1, borderRadius:2, yAxisID:'y'
+        },
+        {
+          type:'line', label:'Fear & Greed',
+          data: fgv,
+          borderColor:'rgba(212,255,0,0.6)',
+          backgroundColor:'rgba(212,255,0,0.04)',
+          borderWidth:1.5, pointRadius:0, tension:0.4, fill:true, yAxisID:'y2'
+        }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{
+          labels:{color:'#55556a', boxWidth:10, font:{size:10}}
+        },
+        tooltip:{
+          backgroundColor:'#18181f', borderColor:'#2e2e38', borderWidth:1,
+          callbacks:{
+            label:ctx=>ctx.dataset.yAxisID==='y'
+              ? ' $'+ctx.raw.toLocaleString(undefined,{maximumFractionDigits:0})
+              : ' '+ctx.raw.toFixed(0)+' F&G'
+          }
+        }
+      },
+      scales:{
+        y :{position:'left',  grid:{color:'#141418'}, ticks:{color:'#55556a',callback:v=>'$'+(v/1000).toFixed(0)+'K'}},
+        y2:{position:'right', min:0, max:100, grid:{display:false}, ticks:{color:'#55556a'}},
+        x :{grid:{display:false}, ticks:{color:'#55556a', maxTicksLimit:8}}
+      }
+    }
+  });
+}
+
+// ---- EXTREME TRADES ----
+function renderExtremes(wins, losses) {
+  const el = document.getElementById('extreme-list');
+  const sentTag = (s) => {
+    const c = S_COLOR[s]||'#55556a';
+    return `<span class="ext-sent-tag" style="background:${S_DIM[s]||'transparent'};color:${c}">${s}</span>`;
+  };
+  const rows = [
+    ...wins.slice(0,3).map(t=>({...t,type:'win'})),
+    ...losses.slice(0,3).map(t=>({...t,type:'loss'})),
+  ];
+  el.innerHTML = rows.map(t=>`
+    <div class="ext-row">
+      <div>
+        <div class="ext-coin">${t.Coin} ${sentTag(t.classification)}</div>
+        <div class="ext-meta mono">${t.short_account} · ${t.trade_date}</div>
+      </div>
+      <div></div>
+      <div class="ext-pnl ${t.type==='win'?'pos':'neg'}">
+        ${t.type==='win'?'+':'-'}$${Math.abs(t['Closed PnL']).toLocaleString(undefined,{maximumFractionDigits:0})}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ---- CHART: COIN SENTIMENT ----
+function renderCoin(coinData) {
+  const coins = ['HYPE','ETH','SOL','@107','BTC','MELANIA','ENA','SUI'];
+  const datasets = S_ORDER.map(s=>({
+    label: s,
+    data: coins.map(coin=>{
+      const f = coinData.find(d=>d.Coin===coin && d.classification===s);
+      return f ? f['Closed PnL'] : 0;
+    }),
+    backgroundColor: S_DIM[s],
+    borderColor: S_COLOR[s],
+    borderWidth:1, borderRadius:3, borderSkipped:false,
+  }));
+
+  new Chart(document.getElementById('chartCoin'),{
+    type:'bar',
+    data:{ labels:coins, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ labels:{color:'#55556a', boxWidth:10, font:{size:10}} },
+        tooltip:{
+          backgroundColor:'#18181f', borderColor:'#2e2e38', borderWidth:1,
+          callbacks:{ label:ctx=>` ${ctx.dataset.label}: $${ctx.raw.toLocaleString(undefined,{maximumFractionDigits:0})}` }
+        }
+      },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:'#55556a'} },
+        y:{ grid:{color:'#141418'}, ticks:{color:'#55556a', callback:v=>'$'+(v/1000).toFixed(0)+'K'} },
+      }
+    }
+  });
+}
+
+// ---- TRADER TABLE ----
+function renderTraderTable() {
+  const traders = [
+    {a:'0xb1231a4a…',pnl:2143383,trades:14733,wr:33.71},
+    {a:'0x083384f8…',pnl:1600230,trades:3818, wr:35.96},
+    {a:'0xbaaaf657…',pnl:940164, trades:21192,wr:46.76},
+    {a:'0x513b8629…',pnl:840423, trades:12236,wr:40.12},
+    {a:'0xbee1707d…',pnl:836081, trades:40184,wr:42.82},
+    {a:'0x4acb90e7…',pnl:677747, trades:4356, wr:48.62},
+    {a:'0x72743ae2…',pnl:429356, trades:1590, wr:34.59},
+    {a:'0x430f0984…',pnl:416542, trades:1237, wr:48.42},
+    {a:'0x75f7eeb8…',pnl:379095, trades:9893, wr:81.09},
+    {a:'0x72c6a462…',pnl:360540, trades:1424, wr:30.34},
+  ];
+
+  const tb = document.getElementById('trader-tbody');
+  tb.innerHTML = traders.map((t,i)=>{
+    const wrClass = t.wr>50?'wr-high':t.wr>40?'wr-mid':'wr-low';
+    return `
+      <tr>
+        <td><span class="rank-num">${i+1}</span></td>
+        <td><span class="acct">${t.a}</span></td>
+        <td class="mono pos">$${(t.pnl/1000).toFixed(0)}K</td>
+        <td class="mono muted">${t.trades.toLocaleString()}</td>
+        <td><span class="wr-chip ${wrClass}">${t.wr}%</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ---- CHART: HOURLY ----
+function renderHour(hourlyData) {
+  const hmap = {};
+  hourlyData.forEach(d=>{
+    if (!hmap[d.hour]) hmap[d.hour]=[];
+    hmap[d.hour].push(d['Closed PnL']);
+  });
+  const hrs = Array.from({length:24},(_,i)=>i);
+  const avg = hrs.map(h=>{
+    const v = hmap[h]||[0];
+    return v.reduce((a,b)=>a+b,0)/v.length;
+  });
+
+  new Chart(document.getElementById('chartHour'),{
+    type:'bar',
+    data:{
+      labels: hrs.map(h=>`${h}h`),
+      datasets:[{
+        data: avg,
+        backgroundColor: avg.map(v=>v>=0?'rgba(52,211,153,0.2)':'rgba(248,113,113,0.2)'),
+        borderColor:     avg.map(v=>v>=0?'#34d399':'#f87171'),
+        borderWidth:1, borderRadius:3, borderSkipped:false,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#18181f', borderColor:'#2e2e38', borderWidth:1,
+          callbacks:{ label:ctx=>' $'+ctx.raw.toFixed(2)+' avg' }
+        }
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#55556a',maxTicksLimit:12}},
+        y:{grid:{color:'#141418'},ticks:{color:'#55556a',callback:v=>'$'+v.toFixed(0)}}
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+{
+  "pnl_by_sentiment": [
+    {
+      "classification": "Extreme Fear",
+      "mean_pnl": 34.54,
+      "median_pnl": 0.0,
+      "total_pnl": 739110.25,
+      "trade_count": 21400
+    },
+    {
+      "classification": "Extreme Greed",
+      "mean_pnl": 67.89,
+      "median_pnl": 0.0,
+      "total_pnl": 2715171.31,
+      "trade_count": 39992
+    },
+    {
+      "classification": "Fear",
+      "mean_pnl": 54.29,
+      "median_pnl": 0.0,
+      "total_pnl": 3357155.44,
+      "trade_count": 61837
+    },
+    {
+      "classification": "Greed",
+      "mean_pnl": 42.74,
+      "median_pnl": 0.0,
+      "total_pnl": 2150129.27,
+      "trade_count": 50303
+    },
+    {
+      "classification": "Neutral",
+      "mean_pnl": 34.31,
+      "median_pnl": 0.0,
+      "total_pnl": 1292920.68,
+      "trade_count": 37686
+    }
+  ],
+  "win_rate": [
+    {
+      "classification": "Extreme Fear",
+      "wins": 7931,
+      "losses": 2475,
+      "flats": 10994,
+      "total": 21400,
+      "win_rate_pct": 76.22
+    },
+    {
+      "classification": "Extreme Greed",
+      "wins": 18594,
+      "losses": 2259,
+      "flats": 19139,
+      "total": 39992,
+      "win_rate_pct": 89.17
+    },
+    {
+      "classification": "Fear",
+      "wins": 26019,
+      "losses": 3789,
+      "flats": 32029,
+      "total": 61837,
+      "win_rate_pct": 87.29
+    },
+    {
+      "classification": "Greed",
+      "wins": 19358,
+      "losses": 5818,
+      "flats": 25127,
+      "total": 50303,
+      "win_rate_pct": 76.89
+    },
+    {
+      "classification": "Neutral",
+      "wins": 14961,
+      "losses": 3198,
+      "flats": 19527,
+      "total": 37686,
+      "win_rate_pct": 82.39
+    }
+  ],
+  "vol_by_sentiment": [
+    {
+      "classification": "Extreme Fear",
+      "avg_size_usd": 5349.73,
+      "total_volume_usd": 114484261.44,
+      "trade_count": 21400
+    },
+    {
+      "classification": "Extreme Greed",
+      "avg_size_usd": 3112.25,
+      "total_volume_usd": 124465164.57,
+      "trade_count": 39992
+    },
+    {
+      "classification": "Fear",
+      "avg_size_usd": 7816.11,
+      "total_volume_usd": 483324789.79,
+      "trade_count": 61837
+    },
+    {
+      "classification": "Greed",
+      "avg_size_usd": 5736.88,
+      "total_volume_usd": 288582494.72,
+      "trade_count": 50303
+    },
+    {
+      "classification": "Neutral",
+      "avg_size_usd": 4782.73,
+      "total_volume_usd": 180242063.08,
+      "trade_count": 37686
+    }
+  ],
+  "top_traders": [
+    {
+      "Account": "0xb1231a4a2dd02f2276fa3c5e2a2f3436e6bfed23",
+      "total_pnl": 2143382.597689,
+      "trade_count": 14733,
+      "win_trades": 4967,
+      "win_rate": 33.71,
+      "short_account": "0xb1231a4a..."
+    },
+    {
+      "Account": "0x083384f897ee0f19899168e3b1bec365f52a9012",
+      "total_pnl": 1600229.819979,
+      "trade_count": 3818,
+      "win_trades": 1373,
+      "win_rate": 35.96,
+      "short_account": "0x083384f8..."
+    },
+    {
+      "Account": "0xbaaaf6571ab7d571043ff1e313a9609a10637864",
+      "total_pnl": 940163.80622,
+      "trade_count": 21192,
+      "win_trades": 9909,
+      "win_rate": 46.76,
+      "short_account": "0xbaaaf657..."
+    },
+    {
+      "Account": "0x513b8629fe877bb581bf244e326a047b249c4ff1",
+      "total_pnl": 840422.555216,
+      "trade_count": 12236,
+      "win_trades": 4909,
+      "win_rate": 40.12,
+      "short_account": "0x513b8629..."
+    },
+    {
+      "Account": "0xbee1707d6b44d4d52bfe19e41f8a828645437aab",
+      "total_pnl": 836080.553077,
+      "trade_count": 40184,
+      "win_trades": 17208,
+      "win_rate": 42.82,
+      "short_account": "0xbee1707d..."
+    },
+    {
+      "Account": "0x4acb90e786d897ecffb614dc822eb231b4ffb9f4",
+      "total_pnl": 677747.050643,
+      "trade_count": 4356,
+      "win_trades": 2118,
+      "win_rate": 48.62,
+      "short_account": "0x4acb90e7..."
+    },
+    {
+      "Account": "0x72743ae2822edd658c0c50608fd7c5c501b2afbd",
+      "total_pnl": 429355.565915,
+      "trade_count": 1590,
+      "win_trades": 550,
+      "win_rate": 34.59,
+      "short_account": "0x72743ae2..."
+    },
+    {
+      "Account": "0x430f09841d65beb3f27765503d0f850b8bce7713",
+      "total_pnl": 416541.872341,
+      "trade_count": 1237,
+      "win_trades": 599,
+      "win_rate": 48.42,
+      "short_account": "0x430f0984..."
+    },
+    {
+      "Account": "0x75f7eeb85dc639d5e99c78f95393aa9a5f1170d4",
+      "total_pnl": 379095.406711,
+      "trade_count": 9893,
+      "win_trades": 8022,
+      "win_rate": 81.09,
+      "short_account": "0x75f7eeb8..."
+    },
+    {
+      "Account": "0x72c6a4624e1dffa724e6d00d64ceae698af892a0",
+      "total_pnl": 360539.510029,
+      "trade_count": 1424,
+      "win_trades": 432,
+      "win_rate": 30.34,
+      "short_account": "0x72c6a462..."
+    }
+  ],
+  "sentiment_order": [
+    "Extreme Fear",
+    "Fear",
+    "Neutral",
+    "Greed",
+    "Extreme Greed"
+  ]
+}
